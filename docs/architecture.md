@@ -5,7 +5,7 @@
 Shramii uses a **modular monolithic architecture** orchestrated by **LangGraph** with dual persistence:
 - **PostgreSQL** for structured, transactional scheduling state and slot uniqueness guarantees.
 - **MongoDB** for unstructured call transcripts, extracted JSON documents, decision logs, and human escalation queues.
-- **Local RAG (FAISS + OpenAI Embeddings)** grounded on `knowledge_base/faq.md` and `knowledge_base/price_list.md`.
+- **Local RAG (FAISS + HuggingFace `sentence-transformers/all-MiniLM-L6-v2` Embeddings when using Groq; OpenAI/Gemini optional)** grounded on `knowledge_base/faq.md` and `knowledge_base/price_list.md`.
 - **LangSmith** for execution tracing across agent transitions.
 
 ## LangGraph Execution Flow
