@@ -11,7 +11,38 @@ A modular monolithic AI operations system built with **Python, Streamlit, LangCh
 
 ## Architecture
 
-See [docs/architecture.md](docs/architecture.md) for the Mermaid workflow diagram and [docs/integration_design.md](docs/integration_design.md) for the one-page booking platform integration design.
+See [docs/architecture.md](docs/architecture.md) for the full architecture notes and [docs/integration_design.md](docs/integration_design.md) for the one-page booking platform integration design.
+
+```mermaid
+flowchart TD
+    UI["Streamlit Operations Dashboard"] --> SVC["OperationsService (Facade)"]
+    SVC --> START(["START"])
+    START --> A1["Agent 1: Calling Agent"]
+
+    A1 -->|"Press 1 / Press 3 / Free-text"| A2["Agent 2: Detail Agent"]
+    A1 -->|"Press 2 (Cancel)"| A3["Agent 3: Decision Agent"]
+    A1 -->|"Invalid / No Answer / DNC"| EP["end_pending"]
+
+    A2 -->|"FAQ / Price Question"| RAG["Local RAG (FAISS + KB)"]
+    RAG --> A2
+
+    A2 -->|"needs_human = true (Safety / Unknown Price)"| HH["human_handoff"]
+    A2 -->|"needs_human = false"| A3
+
+    A3 -->|"No slots available"| HH
+    A3 -->|"Assigned / Cancelled / Alternative / Clarify"| END1(["END"])
+    HH --> END1
+    EP --> END1
+
+    SVC --> PG[("PostgreSQL\nStructured operational state")]
+    SVC --> MG[("MongoDB\nTranscripts, JSON, logs, escalations")]
+    A2 -.-> LS["LangSmith Tracing"]
+    A3 -.-> LS
+```
+
+- **Modular Monolith**: `OperationsService` orchestrates the compiled LangGraph `StateGraph`, dual databases, and RAG behind a single Streamlit UI.
+- **Deterministic Constraints**: The LLM extracts Hindi/English/Hinglish text into validated Pydantic JSON and synthesizes grounded RAG answers, but **cannot** override technician availability or `UNIQUE (technician_id, visit_date, time_slot)`.
+- **Safety-First Escalation**: A deterministic keyword guardrail routes burning smell, smoke, sparks, electric shock, and gas leaks directly to `human_handoff` even if the LLM API fails.
 
 ```text
 app.py                         # Enterprise Streamlit dashboard (7 required sections)
